@@ -1,0 +1,35 @@
+# Render Blueprint: one-click deploy of the whole app (free tier).
+# Render dashboard → New → Blueprint → pick this repo → Apply.
+# Creates a PostgreSQL database and one web service that serves both the API and the React app.
+
+databases:
+  - name: playspot-db
+    plan: free
+    region: singapore
+    databaseName: hudle
+    user: hudle
+
+services:
+  - type: web
+    name: playspot
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: cd client && npm ci --include=dev && npm run build && cd ../server && npm ci --omit=dev
+    startCommand: cd server && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: playspot-db
+          property: connectionString
+      - key: ADMIN_KEY
+        sync: false # Render asks you for this value when you create the Blueprint
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: SEED_IF_EMPTY
+        value: "true"
+      - key: CLIENT_DIST
+        value: ../client/dist

@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
+import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { config } from './config.js';
 import venues from './routes/venues.js';
 import bookings from './routes/bookings.js';
@@ -17,6 +19,13 @@ export function createApp() {
   app.use('/api/venues', venues);
   app.use('/api/bookings', bookings);
   app.use('/api/admin', admin);
+  app.use('/api', notFound);
+
+  // Single-service deployment: serve the built React app from the same origin.
+  if (config.clientDist && existsSync(path.join(config.clientDist, 'index.html'))) {
+    app.use(express.static(config.clientDist, { index: false, maxAge: '1h' }));
+    app.get(/^(?!\/api\/).*/, (req, res) => res.sendFile(path.join(config.clientDist, 'index.html')));
+  }
 
   app.use(notFound);
   app.use(errorHandler);

@@ -42,6 +42,16 @@ docker compose up --build
 
 The first start creates the schema and loads 6 demo venues with slots.
 
+## Deploy (Render, free tier)
+
+The repo includes a [`render.yaml`](render.yaml) Blueprint. It creates a PostgreSQL database and **one** web service. That service builds the React app and serves it from the same Express server, so there is no CORS setup and no second URL to manage.
+
+1. Sign in at [render.com](https://render.com) with GitHub.
+2. Click **New → Blueprint**, pick this repo and click **Apply**. When asked for `ADMIN_KEY`, choose an admin password.
+3. Wait for the first deploy (~3–5 min). The app is live at `https://playspot-<id>.onrender.com`, and demo venues are loaded automatically.
+
+Note that free Render services go to sleep when idle, so the first request after a while can take ~50 s. The free database expires after 30 days.
+
 ## Local development (without Docker)
 
 You need Node 18+ (22 recommended) and PostgreSQL 14+.
@@ -75,6 +85,8 @@ npm run dev                  # proxies /api to http://localhost:4000
 | `MAX_ADVANCE_DAYS` | `30` | How many days ahead people can book |
 | `CORS_ORIGIN` | `*` | Allowed origin if the frontend is hosted separately |
 | `SEED_IF_EMPTY` | unset | If `true`, loads demo data on start when there are no venues |
+| `CLIENT_DIST` | unset | Path to `client/dist`; when set, the API also serves the frontend (used on Render) |
+| `DATABASE_SSL` | unset | `true` for hosted Postgres that needs SSL (e.g. an external connection URL) |
 
 The frontend reads `VITE_API_URL` (default `/api`) when the API is on another domain.
 

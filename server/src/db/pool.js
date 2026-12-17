@@ -6,7 +6,10 @@ pg.types.setTypeParser(1082, (v) => v);
 // Return NUMERIC as numbers (prices are small, safe as floats).
 pg.types.setTypeParser(1700, (v) => Number(v));
 
-export const pool = new pg.Pool({ connectionString: config.databaseUrl });
+export const pool = new pg.Pool({
+  connectionString: config.databaseUrl,
+  ...(config.databaseSsl && { ssl: { rejectUnauthorized: false } }),
+});
 
 export const query = (text, params) => pool.query(text, params);
 
