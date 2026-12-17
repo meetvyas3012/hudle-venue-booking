@@ -109,6 +109,7 @@ describe('my bookings and cancellation', () => {
     const mine = await request(app).get('/api/bookings?email=ASHA@example.com').expect(200);
     expect(mine.body).toHaveLength(1);
     expect(mine.body[0].isUpcoming).toBe(true);
+    expect(mine.body[0]).not.toHaveProperty('customerPhone');
 
     const cancelled = await request(app)
       .patch(`/api/bookings/${booking.id}/cancel`)
@@ -182,9 +183,12 @@ describe('admin', () => {
     await request(app).delete(`/api/admin/slots/${slot.body.id}`).set(ADMIN).expect(204);
   });
 
-  it('refuses to delete a slot that has bookings', async () => {
+  it('refuses to delete or move a slot that has bookings', async () => {
     await book().expect(201);
     await request(app).delete('/api/admin/slots/1').set(ADMIN).expect(409);
+    await request(app).patch('/api/admin/slots/1').set(ADMIN).send({ startTime: '05:00', endTime: '06:00' }).expect(409);
+    // disabling is still allowed
+    await request(app).patch('/api/admin/slots/1').set(ADMIN).send({ isActive: false }).expect(200);
   });
 
   it('views and filters bookings, and can cancel one', async () => {

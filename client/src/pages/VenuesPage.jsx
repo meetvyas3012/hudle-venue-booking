@@ -12,6 +12,13 @@ export default function VenuesPage() {
   const q = params.get('q') || '';
   const [search, setSearch] = useState(q);
 
+  // Keep the search box in sync when the URL changes from outside (back/forward buttons).
+  const [lastQ, setLastQ] = useState(q);
+  if (q !== lastQ) {
+    setLastQ(q);
+    setSearch(q);
+  }
+
   // Debounce typing into the URL so the list is shareable and back-button friendly.
   useEffect(() => {
     const t = setTimeout(() => {

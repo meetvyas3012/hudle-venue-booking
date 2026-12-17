@@ -67,8 +67,10 @@ router.get(
     );
     const now = nowInTz();
     res.json(
+      // No login on this endpoint, so leave out the phone number (admins still see it).
       rows.map((r) => ({
         ...bookingOut(r),
+        customerPhone: undefined,
         isUpcoming: r.status === 'confirmed' && !hasStarted(r.booking_date, r.start_time, now),
       })),
     );

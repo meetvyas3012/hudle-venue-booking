@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { query } from '../db/pool.js';
 import { requireAdmin } from '../middleware/adminAuth.js';
-import { asyncHandler, HttpError } from '../utils.js';
+import { asyncHandler, HttpError, nowInTz } from '../utils.js';
 import { parse, schemas } from '../validation.js';
 import { venueOut, slotOut, bookingOut, BOOKING_SELECT } from '../serializers.js';
 import { assertCancellable } from './bookings.js';
@@ -138,7 +138,18 @@ router.patch(
     const endTime = patch.endTime ?? slot.end_time.slice(0, 5);
     const isActive = patch.isActive ?? slot.is_active;
     if (endTime <= startTime) throw new HttpError(400, 'End time must be after start time');
-    if (patch.startTime || patch.endTime) await assertNoOverlap(slot.venue_id, startTime, endTime, id);
+    const timesChanged = startTime !== slot.start_time.slice(0, 5) || endTime !== slot.end_time.slice(0, 5);
+    if (timesChanged) {
+      await assertNoOverlap(slot.venue_id, startTime, endTime, id);
+      // Moving a slot would silently change upcoming bookings' times, so block it.
+      const { rows: upcoming } = await query(
+        `SELECT 1 FROM bookings WHERE slot_id = $1 AND status = 'confirmed' AND booking_date >= $2 LIMIT 1`,
+        [id, nowInTz().date],
+      );
+      if (upcoming[0]) {
+        throw new HttpError(409, 'This slot has upcoming bookings. Add a new slot instead of changing its time.');
+      }
+    }
 
     const updated = await query(
       'UPDATE slots SET start_time=$1, end_time=$2, is_active=$3 WHERE id=$4 RETURNING *',
